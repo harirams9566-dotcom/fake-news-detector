@@ -1,0 +1,561 @@
+{% extends 'detection/base.html' %}
+{% load static %}
+{% load l10n %}
+
+{% block title %}Admin Overview{% endblock %}
+{% block page_title %}Admin Overview{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+    <div class="stats-grid">
+        <div class="stat-card card-total">
+            <div class="stat-card-icon"><span class="material-icons-round">group</span></div>
+            <div class="stat-card-body">
+                <span class="stat-card-label">Total Users</span>
+                <span class="stat-card-value">{{ total_users }}</span>
+            </div>
+            <div class="stat-card-glow"></div>
+        </div>
+        <div class="stat-card card-uncertain">
+            <div class="stat-card-icon"><span class="material-icons-round">document_scanner</span></div>
+            <div class="stat-card-body">
+                <span class="stat-card-label">Total Scans</span>
+                <span class="stat-card-value">{{ total_scans }}</span>
+            </div>
+            <div class="stat-card-glow"></div>
+        </div>
+        <div class="stat-card card-fake">
+            <div class="stat-card-icon"><span class="material-icons-round">dangerous</span></div>
+            <div class="stat-card-body">
+                <span class="stat-card-label">Fake Detected</span>
+                <span class="stat-card-value">{{ fake_count }}</span>
+            </div>
+            <div class="stat-card-glow"></div>
+        </div>
+        <div class="stat-card card-real">
+            <div class="stat-card-icon"><span class="material-icons-round">verified</span></div>
+            <div class="stat-card-body">
+                <span class="stat-card-label">Real Verified</span>
+                <span class="stat-card-value">{{ real_count }}</span>
+            </div>
+            <div class="stat-card-glow"></div>
+        </div>
+    </div>
+
+    <div class="recent-card" style="margin-top: 1.5rem">
+        <div class="recent-header">
+            <h3 class="recent-title"><span class="material-icons-round">history</span> Recent Scans (All Users)</h3>
+            <div>
+                <a href="{% url 'scan_news' %}" class="btn btn-sm btn-primary me-2">
+                    <span class="material-icons-round" style="font-size:16px">add_circle</span> New Scan
+                </a>
+                <a href="{% url 'admin:detection_newsscan_changelist' %}" class="btn-view-all">Django Admin</a>
+            </div>
+        </div>
+        <div class="recent-table-wrap">
+            <table class="recent-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User</th>
+                        <th>Result</th>
+                        <th>Confidence</th>
+                        <th>Language</th>
+                        <th>Date</th>
+                        <th>Report</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for scan in recent_scans %}
+                    <tr class="scan-row">
+                        <td>{{ scan.id }}</td>
+                        <td>{{ scan.user.username }}</td>
+                        <td><span class="result-pill result-{{ scan.result_color }}">{{ scan.classification_result
+                                }}</span></td>
+                        <td>{{ scan.confidence_percent }}%</td>
+                        <td>{{ scan.get_detected_language_display }}</td>
+                        <td>{{ scan.date_time|date:"d M y H:i" }}</td>
+                        <td>
+                            <a href="{% url 'download_report' scan.id %}" class="btn btn-sm btn-outline-secondary"
+                                target="_blank">
+                                <span class="material-icons-round" style="font-size:16px">picture_as_pdf</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ── Model Performance Analytics ── -->
+    {% if has_ml_metrics %}
+    <div class="algorithm-info ml-performance-section" style="margin-top:2.5rem;">
+        <div class="section-header">
+            <h2 class="section-title"><span class="material-icons-round">analytics</span> ML Model Performance Report
+            </h2>
+            <div class="algorithm-badge">{{ algorithm_name }}</div>
+        </div>
+
+        <div class="metrics-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 1.5rem;">
+
+            <!-- 1. Classification Report Table -->
+            <div class="metric-block card-glass">
+                <div class="report-header">
+                    <h3 class="block-title">
+                        <span class="material-icons-round">list_alt</span> Classification Report
+                    </h3>
+                    <div class="accuracy-hero-badge">
+                        <span class="accuracy-hero-label">Accuracy</span>
+                        <span class="accuracy-hero-value">{{ overall_accuracy }}%</span>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="report-table-modern">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Precision</th>
+                                <th>Recall</th>
+                                <th>F1-Score</th>
+                                <th>Support</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-fake">
+                                <td class="cat-cell">
+                                    <span class="cat-pill cat-pill-fake">FAKE</span>
+                                </td>
+                                <td class="metric-val">{{ precision_fake }}%</td>
+                                <td class="metric-val">{{ recall_fake }}%</td>
+                                <td class="metric-val metric-f1">{{ f1_fake }}%</td>
+                                <td class="support-val">{{ ml_metrics.fake_count }}</td>
+                            </tr>
+                            <tr class="row-real">
+                                <td class="cat-cell">
+                                    <span class="cat-pill cat-pill-real">REAL</span>
+                                </td>
+                                <td class="metric-val">{{ precision_real }}%</td>
+                                <td class="metric-val">{{ recall_real }}%</td>
+                                <td class="metric-val metric-f1">{{ f1_real }}%</td>
+                                <td class="support-val">{{ ml_metrics.real_count }}</td>
+                            </tr>
+                            <tr class="row-total">
+                                <td class="overall-label">Overall</td>
+                                <td colspan="2" class="overall-label">Accuracy</td>
+                                <td colspan="2" class="overall-score">{{ overall_accuracy }}%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. Confusion Matrix Heatmap -->
+            <div class="metric-block card-glass">
+                <h3 class="block-title"><span class="material-icons-round">grid_view</span> Confusion Matrix (Heatmap)
+                </h3>
+                <div class="cm-wrapper">
+                    <div class="cm-grid">
+                        <div class="cm-label-row">
+                            <div class="cm-empty"></div>
+                            <div class="cm-header-label">Predicted REAL</div>
+                            <div class="cm-header-label">Predicted FAKE</div>
+                        </div>
+                        <div class="cm-data-row">
+                            <div class="cm-side-label">Actual<br>REAL</div>
+                            <div class="cm-cell cm-tp"
+                                style="--tp-alpha: {{ cm_tp_i|default:0|unlocalize }}; background-color: rgba(34, 197, 94, var(--tp-alpha));">
+                                <span class="cm-val">{{ ml_metrics.confusion_matrix.0.0 }}</span>
+                                <span class="cm-note">True Real</span>
+                            </div>
+                            <div class="cm-cell cm-fp"
+                                style="--fp-alpha: {{ cm_fp_i|default:0|unlocalize }}; background-color: rgba(239, 68, 68, var(--fp-alpha));">
+                                <span class="cm-val">{{ ml_metrics.confusion_matrix.0.1 }}</span>
+                                <span class="cm-note">False Fake</span>
+                            </div>
+                        </div>
+                        <div class="cm-data-row">
+                            <div class="cm-side-label">Actual<br>FAKE</div>
+                            <div class="cm-cell cm-fn"
+                                style="--fn-alpha: {{ cm_fn_i|default:0|unlocalize }}; background-color: rgba(239, 68, 68, var(--fn-alpha));">
+                                <span class="cm-val">{{ ml_metrics.confusion_matrix.1.0 }}</span>
+                                <span class="cm-note">False Real</span>
+                            </div>
+                            <div class="cm-cell cm-tn"
+                                style="--tn-alpha: {{ cm_tn_i|default:0|unlocalize }}; background-color: rgba(34, 197, 94, var(--tn-alpha));">
+                                <span class="cm-val">{{ ml_metrics.confusion_matrix.1.1 }}</span>
+                                <span class="cm-note">True Fake</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p class="cm-caption">Diagonal cells (Green) indicate correct classifications.</p>
+            </div>
+        </div>
+
+        <!-- 3. Performance Bar Chart -->
+        <div class="chart-container-full card-glass" style="margin-top: 2rem; padding: 1.5rem;">
+            <h3 class="block-title"><span class="material-icons-round">bar_chart</span> Performance Metrics Comparison
+            </h3>
+            <div style="height: 300px;">
+                <canvas id="metricsComparisonChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+    {% endif %}
+
+</div>
+
+<style>
+    .card-glass {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 8px 32px rgba(31, 38, 135, 0.1);
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        border-bottom: 2px solid #e2e8f0;
+        padding-bottom: 0.75rem;
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .algorithm-badge {
+        background: #6366f1;
+        color: white;
+        padding: 0.4rem 1rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    /* ── Report header with accuracy hero ── */
+    .report-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.25rem;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .accuracy-hero-badge {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+        color: #fff;
+        border-radius: 12px;
+        padding: 0.45rem 1.1rem;
+        box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+        min-width: 90px;
+        text-align: center;
+    }
+
+    .accuracy-hero-label {
+        font-size: 0.65rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        opacity: 0.85;
+        line-height: 1;
+    }
+
+    .accuracy-hero-value {
+        font-size: 1.55rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+    }
+
+    /* ── Report table ── */
+    .report-table-modern {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 2px solid #e2e8f0;
+    }
+
+    .report-table-modern thead tr {
+        background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
+    }
+
+    .report-table-modern th {
+        text-align: center;
+        padding: 0.9rem 1rem;
+        color: #e2e8f0;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        border-bottom: none;
+    }
+
+    .report-table-modern th:first-child {
+        text-align: left;
+    }
+
+    .report-table-modern td {
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid #e2e8f0;
+        font-size: 0.97rem;
+        color: #1e293b;
+        text-align: center;
+    }
+
+    /* Category pills */
+    .cat-cell {
+        text-align: left !important;
+    }
+
+    .cat-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.3rem 0.85rem;
+        border-radius: 20px;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+    }
+
+    .cat-pill-fake {
+        background: #fee2e2;
+        color: #b91c1c;
+        border: 1.5px solid #fca5a5;
+    }
+
+    .cat-pill-real {
+        background: #dcfce7;
+        color: #15803d;
+        border: 1.5px solid #86efac;
+    }
+
+    /* Row colouring */
+    .row-fake {
+        background: rgba(239, 68, 68, 0.04);
+    }
+
+    .row-real {
+        background: rgba(34, 197, 94, 0.04);
+    }
+
+    /* Metric values */
+    .metric-val {
+        font-weight: 700;
+        font-size: 1rem !important;
+        color: #0f172a !important;
+    }
+
+    .metric-f1 {
+        font-weight: 800 !important;
+        color: #4f46e5 !important;
+    }
+
+    .support-val {
+        font-weight: 600;
+        color: #64748b !important;
+    }
+
+    /* Overall accuracy row */
+    .row-total {
+        background: linear-gradient(90deg, #1e293b 0%, #334155 100%) !important;
+    }
+
+    .row-total td {
+        border-bottom: none !important;
+    }
+
+    .overall-label {
+        color: #94a3b8 !important;
+        font-weight: 600;
+        font-size: 0.85rem !important;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+
+    .overall-score {
+        color: #4ade80 !important;
+        font-size: 1.4rem !important;
+        font-weight: 900 !important;
+        letter-spacing: -0.02em;
+    }
+
+    /* Legacy badge (still used elsewhere) */
+    .accuracy-badge {
+        background: #dcfce7;
+        color: #166534;
+        padding: 0.25rem 0.75rem;
+        border-radius: 6px;
+        font-weight: 700;
+    }
+
+    /* Confusion Matrix Styling */
+    .cm-grid {
+        display: grid;
+        grid-template-columns: 80px 1fr 1fr;
+        gap: 8px;
+        margin: 1rem 0;
+    }
+
+    .cm-header-label {
+        text-align: center;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #64748b;
+        padding: 8px;
+    }
+
+    .cm-side-label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #64748b;
+        line-height: 1.2;
+    }
+
+    .cm-cell {
+        aspect-ratio: 1.5;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #1e293b;
+        transition: transform 0.2s;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .cm-cell:hover {
+        transform: scale(1.02);
+    }
+
+    .cm-val {
+        font-size: 1.5rem;
+        font-weight: 800;
+    }
+
+    .cm-note {
+        font-size: 0.7rem;
+        opacity: 0.8;
+        font-weight: 600;
+    }
+
+    .cm-caption {
+        font-size: 0.8rem;
+        color: #94a3b8;
+        text-align: center;
+        margin-top: 0.5rem;
+    }
+
+    .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 8px;
+    }
+
+    .dot-fake {
+        background: #ef4444;
+    }
+
+    .dot-real {
+        background: #22c55e;
+    }
+</style>
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+{# Django data island — type="application/json" is ignored by the JS linter #}
+<script id="ml-metrics-data" type="application/json">
+{
+    "hasData": {{ has_ml_metrics|yesno:"true,false" }},
+    "precisionFake": {{ precision_fake|default:"0"|unlocalize }},
+    "precisionReal": {{ precision_real|default:"0"|unlocalize }},
+    "recallFake": {{ recall_fake|default:"0"|unlocalize }},
+    "recallReal": {{ recall_real|default:"0"|unlocalize }},
+    "f1Fake": {{ f1_fake|default:"0"|unlocalize }},
+    "f1Real": {{ f1_real|default:"0"|unlocalize }},
+    "overallAccuracy": {{ overall_accuracy|default:"0"|unlocalize }}
+}
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const raw = document.getElementById('ml-metrics-data');
+        if (!raw) return;
+        const m = JSON.parse(raw.textContent);
+        if (!m.hasData) return;
+        const ctx = document.getElementById('metricsComparisonChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['FAKE News', 'REAL News', 'Overall Accuracy'],
+                datasets: [
+                    {
+                        label: 'Precision',
+                        data: [m.precisionFake, m.precisionReal, null],
+                        backgroundColor: 'rgba(99, 102, 241, 0.8)',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Recall',
+                        data: [m.recallFake, m.recallReal, null],
+                        backgroundColor: 'rgba(34, 197, 94, 0.8)',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'F1-Score',
+                        data: [m.f1Fake, m.f1Real, null],
+                        backgroundColor: 'rgba(249, 115, 22, 0.8)',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Total Accuracy',
+                        data: [null, null, m.overallAccuracy],
+                        backgroundColor: 'rgba(100, 116, 139, 0.8)',
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { callback: value => value + '%' }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,244 @@
+{% extends 'detection/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-content">
+
+    <!-- Greeting -->
+    <div class="dash-greeting">
+        <div>
+            <h2 class="greeting-title">Good to see you, <span class="gradient-text">{{ user.username }}</span> 👋</h2>
+            <p class="greeting-sub">Here's your fake news detection overview</p>
+        </div>
+        <a href="{% url 'scan_news' %}" class="btn-dash-scan">
+            <span class="material-icons-round">add_circle</span> New Scan
+        </a>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="stats-grid">
+        <div class="stat-card card-total">
+            <div class="stat-card-icon"><span class="material-icons-round">document_scanner</span></div>
+            <div class="stat-card-body">
+                <span class="stat-card-label">Total Scans</span>
+                <span class="stat-card-value">{{ total_scans }}</span>
+                <span class="stat-card-sub">All time</span>
+            </div>
+            <div class="stat-card-glow"></div>
+        </div>
+
+        <div class="stat-card card-fake">
+            <div class="stat-card-icon"><span class="material-icons-round">dangerous</span></div>
+            <div class="stat-card-body">
+                <span class="stat-card-label">Fake Detected</span>
+                <span class="stat-card-value">{{ fake_count }}</span>
+                <span class="stat-card-sub">
+                    {% if total_scans > 0 %}{{ fake_count }} of {{ total_scans }}{% endif %}
+                    {% if total_scans == 0 %}No scans yet{% endif %}
+                </span>
+            </div>
+            <div class="stat-card-glow"></div>
+        </div>
+
+        <div class="stat-card card-real">
+            <div class="stat-card-icon"><span class="material-icons-round">verified</span></div>
+            <div class="stat-card-body">
+                <span class="stat-card-label">Real Verified</span>
+                <span class="stat-card-value">{{ real_count }}</span>
+                <span class="stat-card-sub">
+                    {% if total_scans > 0 %}Verified articles{% endif %}
+                    {% if total_scans == 0 %}No scans yet{% endif %}
+                </span>
+            </div>
+            <div class="stat-card-glow"></div>
+        </div>
+
+        <div class="stat-card card-uncertain">
+            <div class="stat-card-icon"><span class="material-icons-round">help</span></div>
+            <div class="stat-card-body">
+                <span class="stat-card-label">Uncertain</span>
+                <span class="stat-card-value">{{ uncertain_count }}</span>
+                <span class="stat-card-sub">Needs review</span>
+            </div>
+            <div class="stat-card-glow"></div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-row">
+        <div class="chart-card chart-main">
+            <div class="chart-header">
+                <h3 class="chart-title">Detection Trend (7 Days)</h3>
+                <div class="chart-legend">
+                    <span class="legend-dot dot-fake"></span><span>Fake</span>
+                    <span class="legend-dot dot-real"></span><span>Real</span>
+                </div>
+            </div>
+            <div class="chart-body">
+                <canvas id="trendChart" height="120"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card chart-side">
+            <div class="chart-header">
+                <h3 class="chart-title">Result Distribution</h3>
+            </div>
+            <div class="chart-body chart-donut-wrap">
+                <canvas id="donutChart" height="180"></canvas>
+                <div class="donut-center-label">
+                    <span class="donut-total">{{ total_scans }}</span>
+                    <span class="donut-label">Total</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Scans -->
+    <div class="recent-card">
+        <div class="recent-header">
+            <h3 class="recent-title">
+                <span class="material-icons-round">history</span>
+                Recent Scans
+            </h3>
+            <a href="{% url 'history' %}" class="btn-view-all">View All</a>
+        </div>
+
+        {% if recent_scans %}
+        <div class="recent-table-wrap">
+            <table class="recent-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Text Preview</th>
+                        <th>Language</th>
+                        <th>Result</th>
+                        <th>Confidence</th>
+                        <th>Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for scan in recent_scans %}
+                    <tr class="scan-row">
+                        <td class="scan-id">{{ scan.id }}</td>
+                        <td class="scan-text">
+                            <span class="source-badge">{{ scan.get_scan_source_display }}</span>
+                            {{ scan.short_text|default:"[No text]"|truncatechars:60 }}
+                        </td>
+                        <td><span class="lang-badge">{{ scan.get_detected_language_display }}</span></td>
+                        <td>
+                            <span class="result-pill result-{{ scan.result_color }}">
+                                {% if scan.is_fake %}<span class="material-icons-round">dangerous</span>{% endif %}
+                                {% if scan.is_real %}<span class="material-icons-round">verified</span>{% endif %}
+                                {% if scan.is_uncertain %}<span class="material-icons-round">help</span>{% endif %}
+                                {{ scan.classification_result }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="confidence-wrap">
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill bg-{{ scan.result_color }}"
+                                        style="width: {{ scan.confidence_percent|default:0 }}%;"></div>
+                                </div>
+                                <span class="confidence-num">{{ scan.confidence_percent }}%</span>
+                            </div>
+                        </td>
+                        <td class="scan-date">{{ scan.date_time|date:"M d, H:i" }}</td>
+                        <td>
+                            <a href="{% url 'result' scan.id %}" class="btn-view-scan">
+                                <span class="material-icons-round">open_in_new</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="material-icons-round empty-icon">document_scanner</span>
+            <h4>No scans yet</h4>
+            <p>Start by scanning your first news article!</p>
+            <a href="{% url 'scan_news' %}" class="btn-auth-submit" style="width:auto; padding: 0.75rem 2rem;">
+                <span class="material-icons-round">add_circle</span> Start Scanning
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const CHART_LABELS = {{ chart_labels| safe }};
+    const CHART_FAKE = {{ chart_fake| safe }};
+    const CHART_REAL = {{ chart_real| safe }};
+    const FAKE_COUNT = {{ fake_count }};
+    const REAL_COUNT = {{ real_count }};
+    const UNCERT_COUNT = {{ uncertain_count }};
+
+    // Trend Chart
+    const trendCtx = document.getElementById('trendChart').getContext('2d');
+    new Chart(trendCtx, {
+        type: 'line',
+        data: {
+            labels: CHART_LABELS,
+            datasets: [
+                {
+                    label: 'Fake',
+                    data: CHART_FAKE,
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239,68,68,0.1)',
+                    fill: true, tension: 0.4,
+                    pointBackgroundColor: '#ef4444', pointRadius: 4
+                },
+                {
+                    label: 'Real',
+                    data: CHART_REAL,
+                    borderColor: '#22c55e',
+                    backgroundColor: 'rgba(34,197,94,0.1)',
+                    fill: true, tension: 0.4,
+                    pointBackgroundColor: '#22c55e', pointRadius: 4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: { backgroundColor: 'rgba(15,15,30,0.9)', borderColor: 'rgba(102,126,234,0.3)', borderWidth: 1 }
+            },
+            scales: {
+                x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#888', font: { size: 11 } } },
+                y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#888', font: { size: 11 }, stepSize: 1 }, beginAtZero: true }
+            }
+        }
+    });
+
+    // Donut Chart
+    const donutCtx = document.getElementById('donutChart').getContext('2d');
+    new Chart(donutCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Fake', 'Real', 'Uncertain'],
+            datasets: [{
+                data: [FAKE_COUNT || 0.1, REAL_COUNT || 0.1, UNCERT_COUNT || 0.1],
+                backgroundColor: ['rgba(239,68,68,0.85)', 'rgba(34,197,94,0.85)', 'rgba(234,179,8,0.85)'],
+                borderColor: 'transparent', borderWidth: 0, hoverOffset: 8
+            }]
+        },
+        options: {
+            cutout: '72%',
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom', labels: { color: '#ccc', padding: 16, font: { size: 12 } } },
+                tooltip: { backgroundColor: 'rgba(15,15,30,0.9)', borderColor: 'rgba(102,126,234,0.3)', borderWidth: 1 }
+            }
+        }
+    });
+</script>
+{% endblock %}

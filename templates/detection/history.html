@@ -1,0 +1,171 @@
+{% extends 'detection/base.html' %}
+{% load static %}
+
+{% block title %}Scan History{% endblock %}
+{% block page_title %}Scan History{% endblock %}
+
+{% block content %}
+<div class="history-page">
+
+    <!-- ── Filter Bar ── -->
+    <div class="filter-bar">
+        <form method="get" class="filter-form" id="filterForm">
+            <div class="filter-search">
+                <span class="material-icons-round">search</span>
+                <input type="text" name="q" value="{{ filter_q }}" placeholder="Search in text..." class="filter-input"
+                    id="searchInput">
+            </div>
+
+            <select name="result" class="filter-select" onchange="this.form.submit()">
+                <option value="">All Results</option>
+                <option value="FAKE" {% if sel_fake %} selected{% endif %}>🚨 Fake</option>
+                <option value="REAL" {% if sel_real %} selected{% endif %}>✅ Real</option>
+                <option value="UNCERTAIN" {% if sel_uncertain %} selected{% endif %}>❓ Uncertain</option>
+            </select>
+
+            <select name="lang" class="filter-select" onchange="this.form.submit()">
+                <option value="">All Languages</option>
+                <option value="en" {% if sel_lang_en %} selected{% endif %}>English</option>
+                <option value="hi" {% if sel_lang_hi %} selected{% endif %}>Hindi</option>
+                <option value="ta" {% if sel_lang_ta %} selected{% endif %}>Tamil</option>
+                <option value="unknown" {% if sel_lang_unk %} selected{% endif %}>Unknown</option>
+            </select>
+
+            <select name="date" class="filter-select" onchange="this.form.submit()">
+                <option value="">All Time</option>
+                <option value="7days" {% if sel_7days %} selected{% endif %}>Last 7 Days</option>
+                <option value="30days" {% if sel_30days %} selected{% endif %}>Last 30 Days</option>
+            </select>
+
+            <button type="submit" class="btn-filter-apply">
+                <span class="material-icons-round">filter_list</span> Filter
+            </button>
+            <a href="{% url 'history' %}" class="btn-filter-clear">
+                <span class="material-icons-round">clear</span> Clear
+            </a>
+        </form>
+    </div>
+
+    <!-- ── Results Count ── -->
+    <div class="history-meta">
+        <span class="history-count">
+            <span class="material-icons-round">history</span>
+            {{ total }} scan{{ total|pluralize }} found
+        </span>
+    </div>
+
+    <!-- ── Table ── -->
+    {% if page_obj %}
+    <div class="history-table-card">
+        <div class="history-table-wrap">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th class="th-id">#</th>
+                        <th>Text / Content</th>
+                        <th>Source</th>
+                        <th>Language</th>
+                        <th>Result</th>
+                        <th>Confidence</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for scan in page_obj %}
+                    <tr class="history-row">
+                        <td class="td-id">{{ scan.id }}</td>
+                        <td class="td-text">
+                            <div class="history-text-preview">
+                                {{ scan.short_text|default:"[Image / Camera scan]"|truncatechars:80 }}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="source-badge source-{{ scan.scan_source }}">
+                                {% if scan.scan_source == "image" %}<span class="material-icons-round"
+                                    style="font-size:13px">image</span>{% endif %}
+                                {% if scan.scan_source == "camera" %}<span class="material-icons-round"
+                                    style="font-size:13px">videocam</span>{% endif %}
+                                {% if scan.scan_source == "text" %}<span class="material-icons-round"
+                                    style="font-size:13px">article</span>{% endif %}
+                                {{ scan.get_scan_source_display }}
+                            </span>
+                        </td>
+                        <td><span class="lang-badge">{{ scan.get_detected_language_display }}</span></td>
+                        <td>
+                            <span class="result-pill result-{{ scan.result_color }}">
+                                {% if scan.is_fake %}<span class="material-icons-round">dangerous</span>{% endif %}
+                                {% if scan.is_real %}<span class="material-icons-round">verified</span>{% endif %}
+                                {% if scan.is_uncertain %}<span class="material-icons-round">help</span>{% endif %}
+                                {{ scan.classification_result }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="confidence-wrap mini-conf">
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill bg-{{ scan.result_color }}"
+                                        style="width:{{ scan.confidence_percent }}%"></div>
+                                </div>
+                                <span class="confidence-num">{{ scan.confidence_percent }}%</span>
+                            </div>
+                        </td>
+                        <td class="td-date">{{ scan.date_time|date:"d M y, H:i" }}</td>
+                        <td class="td-actions">
+                            <a href="{% url 'result' scan.id %}" class="action-btn btn-view" title="View">
+                                <span class="material-icons-round">open_in_new</span>
+                            </a>
+                            <a href="{% url 'download_report' scan.id %}" class="action-btn btn-pdf" title="PDF">
+                                <span class="material-icons-round">picture_as_pdf</span>
+                            </a>
+                            <a href="{% url 'delete_scan' scan.id %}" class="action-btn btn-del" title="Delete"
+                                onclick="return confirm('Delete scan #{{ scan.id }}?')">
+                                <span class="material-icons-round">delete</span>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <div class="pagination-wrap">
+            <div class="pagination-custom">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}&q={{ filter_q }}&result={{ filter_result }}&lang={{ filter_lang }}&date={{ filter_date }}"
+                    class="page-btn"><span class="material-icons-round">chevron_left</span></a>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <span class="page-btn page-active">{{ num }}</span>
+                {% else %}{% if num > page_obj.number|add:"-3" %}{% if num < page_obj.number|add:"3" %} <a
+                    href="?page={{ num }}&q={{ filter_q }}&result={{ filter_result }}&lang={{ filter_lang }}&date={{ filter_date }}"
+                    class="page-btn">{{ num }}</a>
+                    {% endif %}{% endif %}{% endif %}
+                    {% endfor %}
+                    {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}&q={{ filter_q }}&result={{ filter_result }}&lang={{ filter_lang }}&date={{ filter_date }}"
+                        class="page-btn"><span class="material-icons-round">chevron_right</span></a>
+                    {% endif %}
+            </div>
+            <p class="pagination-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+        <span class="material-icons-round empty-icon">search_off</span>
+        <h4>No scans found</h4>
+        <p>{% if filter_q or filter_result or filter_lang %}Try adjusting your filters.{% else %}You haven't scanned any
+            articles yet.{% endif %}</p>
+        <a href="{% url 'scan_news' %}" class="btn-auth-submit"
+            style="width:auto;padding:0.75rem 2rem;margin-top:1rem;display:inline-flex;">
+            <span class="material-icons-round">add_circle</span>&nbsp;Start Scanning
+        </a>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

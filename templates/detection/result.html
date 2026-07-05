@@ -1,0 +1,370 @@
+{% extends 'detection/base.html' %}
+{% load static %}
+
+{% block title %}Result #{{ scan.id }}{% endblock %}
+{% block page_title %}Detection Result{% endblock %}
+
+{% block content %}
+<div class="result-page">
+
+    <!-- ── Result Hero Card ── -->
+    <div
+        class="result-hero result-hero-{{ scan.result_color }}{% if scan.extracted_text|length == 0 %} result-hero-failure{% endif %}">
+        <div class="result-hero-icon">
+            {% if scan.extracted_text|length == 0 %}
+            <span class="material-icons-round">error_outline</span>
+            {% else %}
+            {% if scan.is_fake %}<span class="material-icons-round">dangerous</span>{% endif %}
+            {% if scan.is_real %}<span class="material-icons-round">verified</span>{% endif %}
+            {% if scan.is_uncertain %}<span class="material-icons-round">help_outline</span>{% endif %}
+            {% endif %}
+        </div>
+        <div class="result-hero-content">
+            <div class="result-verdict-label">
+                {% if scan.extracted_text|length == 0 %}
+                ❌ Scan incomplete – No data found
+                {% else %}
+                {% if scan.is_fake %}⚠️ This content appears to be FAKE NEWS{% endif %}
+                {% if scan.is_real %}✅ This content appears to be REAL NEWS{% endif %}
+                {% if scan.is_uncertain %}❓ This content is UNCERTAIN – needs further review{% endif %}
+                {% endif %}
+            </div>
+            <h1 class="result-verdict result-text-{{ scan.result_color }}">
+                {% if scan.extracted_text|length == 0 %}SCAN FAILED{% else %}{{ scan.classification_result }}{% endif %}
+            </h1>
+            <div class="algorithm-label">Algorithm: {{ algorithm_name }}</div>
+
+            <div class="confidence-showcase">
+                <div class="conf-ring conf-ring-{{ scan.result_color }}">
+                    <svg viewBox="0 0 120 120" class="conf-svg">
+                        <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8" />
+                        <circle cx="60" cy="60" r="52" fill="none"
+                            stroke="{% if scan.is_fake %}var(--fake-color){% elif scan.is_real %}var(--real-color){% else %}var(--uncertain-color){% endif %}"
+                            stroke-width="8" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-90 60 60)"
+                            pathLength="100" stroke-dasharray="{{ scan.confidence_percent|default:0 }}, 100" />
+                    </svg>
+                    <div class="conf-label">
+                        <span class="conf-num">{{ scan.confidence_percent }}%</span>
+                        <span class="conf-text">Confidence</span>
+                    </div>
+                </div>
+                <div class="conf-breakdown">
+                    <div class="conf-item">
+                        <span class="conf-item-label">
+                            <span class="dot dot-fake"></span> Fake Probability
+                        </span>
+                        <div class="conf-item-bar">
+                            <div class="cfill cfill-fake"
+                                style="width: var(--c-fake); --c-fake: {{ scan.fake_percent|default:0 }}%;">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="conf-item">
+                        <span class="conf-item-label">
+                            <span class="dot dot-real"></span> Real Probability
+                        </span>
+                        <div class="conf-item-bar">
+                            <div class="cfill cfill-real"
+                                style="width: var(--c-real); --c-real: {{ scan.real_percent|default:0 }}%;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- pie chart display -->
+                <div class="prob-chart" style="width:180px; height:180px; margin:auto; margin-top:1rem;">
+                    <canvas id="probChartCanvas" data-fake="{{ scan.fake_percent|default:0 }}"
+                        data-real="{{ scan.real_percent|default:0 }}">
+                    </canvas>
+                </div>
+                <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const canvas = document.getElementById('probChartCanvas');
+                        if (!canvas) return;
+
+                        const ctx = canvas.getContext('2d');
+
+                        // Fetch data from HTML data attributes to avoid JS linter confusion
+                        const fakeVal = parseFloat(canvas.getAttribute('data-fake')) || 0;
+                        const realVal = parseFloat(canvas.getAttribute('data-real')) || 0;
+
+                        const chartData = {
+                            labels: ['Fake', 'Real'],
+                            datasets: [{
+                                data: [fakeVal, realVal],
+                                backgroundColor: ['#ef4444', '#22c55e'],
+                                borderWidth: 0
+                            }]
+                        };
+
+                        new Chart(ctx, {
+                            type: 'pie',
+                            data: chartData,
+                            options: {
+                                responsive: true,
+                                plugins: {
+                                    legend: {
+                                        position: 'bottom',
+                                        labels: {
+                                            boxWidth: 12,
+                                            padding: 15,
+                                            color: '#64748b'
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    });
+                </script>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="result-actions">
+            <a href="{% url 'download_report' scan.id %}" class="btn-result-action btn-pdf">
+                <span class="material-icons-round">picture_as_pdf</span> PDF Report
+            </a>
+            <a href="{% url 'scan_news' %}" class="btn-result-action btn-newscan">
+                <span class="material-icons-round">add_circle</span> New Scan
+            </a>
+            <button class="btn-result-action btn-share" onclick="shareResult()">
+                <span class="material-icons-round">share</span> Share
+            </button>
+            <a href="{% url 'delete_scan' scan.id %}" class="btn-result-action btn-delete"
+                onclick="return confirm('Delete this scan record?')">
+                <span class="material-icons-round">delete</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- ── Details Grid ── -->
+    <div class="result-details-grid">
+
+        <!-- Meta info -->
+        <div class="result-detail-card">
+            <h3 class="detail-card-title">
+                <span class="material-icons-round">info</span> Scan Metadata
+            </h3>
+            <div class="detail-table">
+                <div class="detail-row">
+                    <span class="detail-key">Scan ID</span>
+                    <span class="detail-val">#{{ scan.id }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-key">Source</span>
+                    <span class="detail-val">
+                        <span class="source-badge">{{ scan.get_scan_source_display }}</span>
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-key">Language</span>
+                    <span class="detail-val">
+                        <span class="lang-badge">{{ scan.get_detected_language_display }}</span>
+                    </span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-key">Scanned At</span>
+                    <span class="detail-val">{{ scan.date_time|date:"d M Y, H:i:s" }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-key">Processing Time</span>
+                    <span class="detail-val">{{ scan.processing_time }}s</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-key">Characters</span>
+                    <span class="detail-val">{{ scan.extracted_text|length }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Uploaded image (if any) -->
+        {% if scan.uploaded_image %}
+        <div class="result-detail-card">
+            <h3 class="detail-card-title">
+                <span class="material-icons-round">image</span> Uploaded Image
+            </h3>
+            <div class="uploaded-img-wrap">
+                <img src="{{ scan.uploaded_image.url }}" alt="Uploaded news image" class="uploaded-img">
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- ── Extracted Text ── -->
+    <div class="extracted-text-card">
+        <div class="ext-text-header">
+            <h3 class="detail-card-title">
+                <span class="material-icons-round">article</span> Extracted / Analyzed Text
+            </h3>
+            <button class="btn-copy-text" onclick="copyText()">
+                <span class="material-icons-round">content_copy</span> Copy
+            </button>
+        </div>
+        <div class="ext-text-body" id="extractedTextBody">
+            {% if scan.extracted_text %}
+            {{ scan.extracted_text }}
+            {% elif scan.input_text %}
+            {{ scan.input_text }}
+            {% else %}
+            <span class="text-muted">No text was extracted from this scan.</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ── Why This Result ── -->
+    <div class="why-card">
+        <h3 class="detail-card-title">
+            <span class="material-icons-round">psychology</span> Why This Result?
+        </h3>
+        <div class="why-grid">
+            {% if scan.is_fake %}
+            <div class="why-item why-fake">
+                <span class="material-icons-round">warning</span>
+                <div>
+                    <strong>High-confidence fake indicators detected</strong>
+                    <p>The text contains sensationalist language, unverified claims, or patterns common in
+                        misinformation.</p>
+                </div>
+            </div>
+            <div class="why-item why-neutral">
+                <span class="material-icons-round">model_training</span>
+                <div>
+                    <strong>ML Model Analysis</strong>
+                    <p>Our Logistic Regression model (trained on thousands of verified/fake articles) flagged this
+                        content.</p>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if scan.is_real %}
+            <div class="why-item why-real">
+                <span class="material-icons-round">fact_check</span>
+                <div>
+                    <strong>Credible news patterns detected</strong>
+                    <p>The text shows characteristics of legitimate journalism: attribution, factual language, and
+                        structured reporting.</p>
+                </div>
+            </div>
+            <div class="why-item why-neutral">
+                <span class="material-icons-round">model_training</span>
+                <div>
+                    <strong>ML Model Analysis</strong>
+                    <p>High probability of authentic reporting based on linguistic patterns and source attribution
+                        analysis.</p>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if scan.is_uncertain %}
+            <div class="why-item why-uncertain">
+                <span class="material-icons-round">help</span>
+                <div>
+                    <strong>Insufficient confidence for a verdict</strong>
+                    <p>The content has mixed signals — some fake and some real indicators. Consider cross-checking with
+                        trusted sources.</p>
+
+                    {% if scan.ocr_error %}
+                    <div class="ocr-warning-alert mt-2"
+                        style="background:rgba(239,68,68,0.1); border-left:3px solid #ef4444; padding:8px 12px; border-radius:4px; font-size:13px;">
+                        <span class="material-icons-round"
+                            style="font-size:16px; vertical-align:middle">no_photography</span>
+                        <strong>OCR Insight:</strong> {{ scan.ocr_error }}
+                    </div>
+                    {% endif %}
+
+                    <div class="solve-actions mt-3">
+                        <a href="https://www.google.com/search?q={{ scan.short_text|urlencode }}" target="_blank"
+                            class="btn btn-sm btn-outline-warning">
+                            <span class="material-icons-round" style="font-size:16px">search</span> Search Google
+                        </a>
+                        <a href="https://www.snopes.com/search/?q={{ scan.short_text|urlencode }}" target="_blank"
+                            class="btn btn-sm btn-outline-secondary ms-2">
+                            <span class="material-icons-round" style="font-size:16px">fact_check</span> Check Snopes
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ── Classification Report ── -->
+    <div class="report-card" style="margin-top:1.5rem; padding:1rem; background:#f0f4f8; border-radius:12px;">
+        <h3 class="detail-card-title"><span class="material-icons-round">assessment</span> Classification Report</h3>
+        <div class="report-table">
+            <table class="table table-bordered table-sm" style="margin-bottom:0;">
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>English Accuracy</td>
+                        <td>{{ english_accuracy }}%</td>
+                    </tr>
+                    <tr>
+                        <td>Non‑Latin Accuracy</td>
+                        <td>{{ nonlatin_accuracy }}%</td>
+                    </tr>
+                    <tr>
+                        <td>Fake Precision</td>
+                        <td>{{ precision_fake }}%</td>
+                    </tr>
+                    <tr>
+                        <td>Real Precision</td>
+                        <td>{{ precision_real }}%</td>
+                    </tr>
+                    <tr>
+                        <td>Fake Recall</td>
+                        <td>{{ recall_fake }}%</td>
+                    </tr>
+                    <tr>
+                        <td>Real Recall</td>
+                        <td>{{ recall_real }}%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ── Navigation ── -->
+    <div class="result-nav-row">
+        <a href="{% url 'history' %}" class="btn-result-nav">
+            <span class="material-icons-round">arrow_back</span> Back to History
+        </a>
+        <a href="{% url 'scan_news' %}" class="btn-scan-submit" style="max-width:200px">
+            <span class="material-icons-round">add_circle</span> New Scan
+        </a>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function copyText() {
+        const text = document.getElementById('extractedTextBody').innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.querySelector('.btn-copy-text');
+            btn.innerHTML = '<span class="material-icons-round">check</span> Copied!';
+            setTimeout(() => {
+                btn.innerHTML = '<span class="material-icons-round">content_copy</span> Copy';
+            }, 2000);
+        });
+    }
+    function shareResult() {
+        if (navigator.share) {
+            navigator.share({
+                title: 'FakeShield AI Detection Result',
+                text: 'I just analyzed a news article — Result: {{ scan.classification_result }} ({{ scan.confidence_percent }}% confidence)',
+                url: window.location.href
+            });
+        } else {
+            navigator.clipboard.writeText(window.location.href);
+            alert('Link copied to clipboard!');
+        }
+    }
+</script>
+{% endblock %}

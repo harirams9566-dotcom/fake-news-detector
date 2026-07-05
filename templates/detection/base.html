@@ -1,0 +1,195 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}FakeShield AI{% endblock %} | Fake News Detection</title>
+  <meta name="description" content="AI-powered fake news detection system using OCR and machine learning.">
+
+  <!-- Google Fonts - Include support for Indic scripts (Tamil, Hindi, etc) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Tamil:wght@400;700&family=Noto+Sans+Devanagari:wght@400;700&display=swap"
+    rel="stylesheet">
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Material Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  
+  <!-- Tamil & Indic script support CSS -->
+  <style>
+    .ext-text-body, .result-extracted-text, [lang="ta"], [lang="hi"], [lang="kn"], [lang="te"] {
+      font-family: 'Noto Sans Tamil', 'Noto Sans Devanagari', 'Noto Sans', system-ui, sans-serif !important;
+      font-size: 1rem;
+      line-height: 1.8;
+      word-break: break-word;
+    }
+  </style>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+
+  {% block extra_head %}{% endblock %}
+
+  <!-- Mermaid.js for rendering diagrams -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true });</script>
+</head>
+
+<body>
+
+  {% if user.is_authenticated %}
+  <!-- ═══════════════════════════════════════════ SIDEBAR ═══ -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <span class="material-icons-round">shield</span>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">FakeShield</span>
+        <span class="brand-sub">AI Detection</span>
+      </div>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="user-avatar">{{ user.username|first|upper }}</div>
+      <div class="user-info">
+        <span class="user-name">{{ user.username }}</span>
+        <span class="user-role">{% if user.is_superuser %}Admin{% else %}User{% endif %}</span>
+      </div>
+    </div>
+
+    <ul class="sidebar-nav">
+      <li class="nav-section-label">Main</li>
+      <li class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <a href="{% url 'dashboard' %}" class="nav-link">
+          <span class="material-icons-round">dashboard</span>
+          <span>Dashboard</span>
+        </a>
+      </li>
+      <li class="nav-item {% if request.resolver_match.url_name == 'scan_news' %}active{% endif %}">
+        <a href="{% url 'scan_news' %}" class="nav-link">
+          <span class="material-icons-round">document_scanner</span>
+          <span>Scan News</span>
+          <span class="nav-badge">New</span>
+        </a>
+      </li>
+      <li class="nav-item {% if request.resolver_match.url_name == 'history' %}active{% endif %}">
+        <a href="{% url 'history' %}" class="nav-link">
+          <span class="material-icons-round">history</span>
+          <span>History</span>
+        </a>
+      </li>
+
+      <li class="nav-section-label">Analysis</li>
+      <li class="nav-item">
+        <a href="{% url 'api_stats' %}" class="nav-link" target="_blank">
+          <span class="material-icons-round">bar_chart</span>
+          <span>Stats API</span>
+        </a>
+      </li>
+      {% if user.is_superuser %}
+      <li class="nav-item {% if request.resolver_match.url_name == 'admin_overview' %}active{% endif %}">
+        <a href="{% url 'admin_overview' %}" class="nav-link">
+          <span class="material-icons-round">admin_panel_settings</span>
+          <span>Admin Panel</span>
+        </a>
+      </li>
+      {% endif %}
+
+      <li class="nav-section-label">Account</li>
+      <li class="nav-item">
+        <a href="{% url 'logout' %}" class="nav-link nav-logout">
+          <span class="material-icons-round">logout</span>
+          <span>Logout</span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <button class="theme-toggle" id="themeToggle" title="Toggle Theme">
+        <span class="material-icons-round" id="themeIcon">light_mode</span>
+        <span id="themeLabel">Light Mode</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ════════════════════════════════════════ MAIN CONTENT ═══ -->
+  <div class="main-wrapper" id="mainWrapper">
+    <!-- Topbar -->
+    <header class="topbar">
+      <button class="sidebar-toggle" id="sidebarToggle">
+        <span class="material-icons-round">menu</span>
+      </button>
+      <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+      <div class="topbar-actions">
+        <a href="{% url 'scan_news' %}" class="btn-scan-top">
+          <span class="material-icons-round">add_circle</span>
+          <span>New Scan</span>
+        </a>
+        <div class="topbar-user">
+          <div class="topbar-avatar">{{ user.username|first|upper }}</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Alerts -->
+    {% if messages %}
+    <div class="alert-container">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        <span class="material-icons-round alert-icon">
+          {% if message.tags == 'success' %}check_circle{% elif message.tags == 'error' or message.tags == 'danger'
+          %}error{% elif message.tags == 'warning' %}warning{% else %}info{% endif %}
+        </span>
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Page Content -->
+    <main class="page-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  {% else %}
+  <!-- Unauthenticated: minimal wrapper -->
+  <div class="auth-wrapper">
+    {% if messages %}
+    <div class="alert-container-auth">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% block auth_content %}{% endblock %}
+  </div>
+  {% endif %}
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{% static 'js/main.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+
+</html>

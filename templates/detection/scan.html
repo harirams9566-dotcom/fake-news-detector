@@ -1,0 +1,206 @@
+{% extends 'detection/base.html' %}
+{% load static %}
+
+{% block title %}Scan News{% endblock %}
+{% block page_title %}Scan News Article{% endblock %}
+
+{% block content %}
+<div class="scan-page">
+
+    <!-- ── Tabs ── -->
+    <div class="scan-tabs">
+        <button class="scan-tab active" data-tab="text" id="tab-text">
+            <span class="material-icons-round">article</span>
+            Text Input
+        </button>
+        <button class="scan-tab" data-tab="image" id="tab-image">
+            <span class="material-icons-round">image</span>
+            Image Upload
+        </button>
+        <button class="scan-tab" data-tab="camera" id="tab-camera">
+            <span class="material-icons-round">videocam</span>
+            Camera
+        </button>
+    </div>
+
+    <!-- ════════════════════════ TEXT TAB ════ -->
+    <div class="scan-panel active" id="panel-text">
+        <div class="scan-card">
+            <div class="scan-card-header">
+                <span class="material-icons-round">article</span>
+                <h3>Direct Text Analysis</h3>
+                <p>Paste or type a news article for instant AI analysis</p>
+            </div>
+            <form method="post" action="{% url 'process_text' %}" id="textScanForm">
+                {% csrf_token %}
+                <div class="text-scan-area">
+                    <textarea name="text_input" id="textInput" class="scan-textarea" placeholder="Paste your news article, headline, or any text content here...
+                    
+Examples:
+• 'BREAKING: Scientists discover shocking secret cures cancer instantly!'
+• 'According to Reuters, the central bank raised interest rates by 0.5%'" rows="10" required></textarea>
+                    <div class="text-meta">
+                        <span id="charCount">0 characters</span>
+                        <span id="wordCount">0 words</span>
+                    </div>
+                </div>
+
+                <div class="scan-actions-row">
+                    <button type="button" class="btn-scan-clear" onclick="clearText()">
+                        <span class="material-icons-round">clear</span> Clear
+                    </button>
+                    <button type="button" class="btn-scan-paste" onclick="pasteFromClipboard()">
+                        <span class="material-icons-round">content_paste</span> Paste
+                    </button>
+                    <button type="submit" class="btn-scan-submit" id="textSubmitBtn">
+                        <span class="material-icons-round">psychology</span>
+                        Analyze with AI
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Quick Examples -->
+        <div class="quick-examples">
+            <h4 class="examples-title">
+                <span class="material-icons-round">flash_on</span>
+                Quick Test Examples
+            </h4>
+            <div class="examples-grid">
+                <div class="example-card example-fake" onclick="insertExample(this)">
+                    <span class="example-badge badge-fake">FAKE</span>
+                    <p>"SHOCKING: Doctors HATE this secret cure for cancer that big pharma doesn't want you to know!
+                        Going viral before it gets DELETED!"</p>
+                </div>
+                <div class="example-card example-real" onclick="insertExample(this)">
+                    <span class="example-badge badge-real">REAL</span>
+                    <p>"According to Reuters, the Federal Reserve raised interest rates by 0.25% today, citing
+                        persistent inflation data released by the Labor Department."</p>
+                </div>
+                <div class="example-card example-fake" onclick="insertExample(this)">
+                    <span class="example-badge badge-fake">FAKE</span>
+                    <p>"EXCLUSIVE: Deep state conspiracy revealed! Illuminati running government since ancient times.
+                        Wake up people! Share before censored!!!"</p>
+                </div>
+                <div class="example-card example-real" onclick="insertExample(this)">
+                    <span class="example-badge badge-real">REAL</span>
+                    <p>"A peer-reviewed study published in Nature Medicine found that regular aerobic exercise reduces
+                        the risk of heart disease by 35% in adults over 50."</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════ IMAGE TAB ════ -->
+    <div class="scan-panel" id="panel-image">
+        <div class="scan-card">
+            <div class="scan-card-header">
+                <span class="material-icons-round">image</span>
+                <h3>Image / Document Upload</h3>
+                <p>Upload a scanned newspaper, screenshot, or photo of printed text</p>
+            </div>
+
+            <form method="post" action="{% url 'process_image' %}" enctype="multipart/form-data" id="imageScanForm">
+                {% csrf_token %}
+                <div class="upload-zone" id="uploadZone">
+                    <input type="file" name="image" id="imageInput" accept="image/*" hidden>
+                    <div class="upload-placeholder" id="uploadPlaceholder">
+                        <span class="material-icons-round upload-icon">cloud_upload</span>
+                        <h4>Drop image here or click to browse</h4>
+                        <p>Supports JPG, PNG, BMP, GIF, WebP</p>
+                        <button type="button" class="btn-browse"
+                            onclick="document.getElementById('imageInput').click()">
+                            Browse Files
+                        </button>
+                    </div>
+                    <div class="upload-preview" id="uploadPreview" style="display:none">
+                        <img id="previewImg" src="" alt="Preview">
+                        <div class="preview-info">
+                            <span class="material-icons-round">image</span>
+                            <div>
+                                <p id="fileName" class="file-name"></p>
+                                <p id="fileSize" class="file-size"></p>
+                            </div>
+                            <button type="button" class="btn-change-file" onclick="clearImage()">
+                                <span class="material-icons-round">close</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ocr-note">
+                    <span class="material-icons-round">info</span>
+                    <strong>OCR Note:</strong> For best results, ensure the image is clear and well-lit.
+                    Tesseract OCR works best with printed text (not handwriting).
+                </div>
+
+                <div class="scan-actions-row">
+                    <button type="submit" class="btn-scan-submit" id="imageSubmitBtn" disabled>
+                        <span class="material-icons-round">document_scanner</span>
+                        OCR + Analyze
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ════════════════════════ CAMERA TAB ════ -->
+    <div class="scan-panel" id="panel-camera">
+        <div class="scan-card">
+            <div class="scan-card-header">
+                <span class="material-icons-round">videocam</span>
+                <h3>Camera Capture</h3>
+                <p>Point your camera at printed text and capture for analysis</p>
+            </div>
+
+            <div class="camera-container">
+                <div class="camera-viewport">
+                    <video id="cameraFeed" autoplay playsinline></video>
+                    <canvas id="captureCanvas" style="display:none"></canvas>
+                    <div class="camera-overlay">
+                        <div class="scan-frame">
+                            <div class="corner corner-tl"></div>
+                            <div class="corner corner-tr"></div>
+                            <div class="corner corner-bl"></div>
+                            <div class="corner corner-br"></div>
+                        </div>
+                        <p class="camera-hint">Align text within the frame</p>
+                    </div>
+                </div>
+
+                <div id="capturePreview" style="display:none" class="capture-preview">
+                    <img id="capturedImg" src="" alt="Captured">
+                    <div class="capture-label">
+                        <span class="material-icons-round">camera_alt</span> Captured Image
+                    </div>
+                </div>
+            </div>
+
+            <div class="camera-controls">
+                <button class="btn-camera-start" id="btnStartCamera" onclick="startCamera()">
+                    <span class="material-icons-round">videocam</span> Start Camera
+                </button>
+                <button class="btn-camera-capture" id="btnCapture" onclick="capturePhoto()" style="display:none">
+                    <span class="material-icons-round">camera_alt</span> Capture
+                </button>
+                <button class="btn-camera-restart" id="btnRetake" onclick="retakePhoto()" style="display:none">
+                    <span class="material-icons-round">refresh</span> Retake
+                </button>
+                <button class="btn-scan-submit" id="btnAnalyzeCamera" onclick="analyzeCamera()" style="display:none">
+                    <span class="material-icons-round">psychology</span> Analyze
+                </button>
+                <button class="btn-camera-stop" id="btnStopCamera" onclick="stopCamera()" style="display:none">
+                    <span class="material-icons-round">videocam_off</span> Stop
+                </button>
+            </div>
+
+            <div id="cameraStatus" class="camera-status"></div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/scan.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,274 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FakeShield AI – Real-Time Fake News Detection</title>
+    <meta name="description"
+        content="AI-powered fake news detection using OCR, machine learning, and deep learning. Detect misinformation from images, printed media and text.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% static 'css/landing.css' %}">
+</head>
+
+<body class="landing-body">
+
+    <!-- ═══════════════════ NAVBAR ═══ -->
+    <nav class="landing-nav">
+        <div class="nav-container">
+            <a href="/" class="landing-logo">
+                <span class="material-icons-round logo-icon">shield</span>
+                <span class="logo-text">FakeShield <span class="logo-ai">AI</span></span>
+            </a>
+            <div class="nav-links">
+                <a href="#features" class="nav-link-text">Features</a>
+                <a href="#how-it-works" class="nav-link-text">How It Works</a>
+                <a href="{% url 'login' %}" class="btn-nav-login">Login</a>
+                <a href="{% url 'register' %}" class="btn-nav-signup">Get Started</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ═══════════════════ HERO ═══ -->
+    <section class="hero-section">
+        <div class="hero-bg-orbs">
+            <div class="orb orb-1"></div>
+            <div class="orb orb-2"></div>
+            <div class="orb orb-3"></div>
+        </div>
+        <div class="container">
+            <div class="row align-items-center min-vh-100">
+                <div class="col-lg-6">
+                    <div class="hero-badge">
+                        <span class="material-icons-round">auto_awesome</span>
+                        AI-Powered • OCR • Multi-Language
+                    </div>
+                    <h1 class="hero-title">
+                        Detect Fake News<br>
+                        <span class="gradient-text">Before It Spreads</span>
+                    </h1>
+                    <p class="hero-description">
+                        FakeShield AI uses cutting-edge OCR technology and machine learning
+                        to analyze news articles, scanned images, and printed media —
+                        detecting misinformation with high accuracy in real-time.
+                    </p>
+                    <div class="hero-actions">
+                        <a href="{% url 'register' %}" class="btn-hero-primary">
+                            <span class="material-icons-round">rocket_launch</span>
+                            Start Detecting Free
+                        </a>
+                        <a href="#how-it-works" class="btn-hero-secondary">
+                            <span class="material-icons-round">play_circle</span>
+                            See How It Works
+                        </a>
+                    </div>
+                    <div class="hero-stats">
+                        <div class="hero-stat">
+                            <span class="stat-num">{{ stats.total_scans|default:"0" }}+</span>
+                            <span class="stat-label">Articles Scanned</span>
+                        </div>
+                        <div class="stat-divider"></div>
+                        <div class="hero-stat">
+                            <span class="stat-num">{{ stats.users|default:"0" }}+</span>
+                            <span class="stat-label">Active Users</span>
+                        </div>
+                        <div class="stat-divider"></div>
+                        <div class="hero-stat">
+                            <span class="stat-num">95%+</span>
+                            <span class="stat-label">Accuracy Rate</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6 d-none d-lg-block">
+                    <div class="hero-visual">
+                        <div class="floating-card card-fake">
+                            <span class="material-icons-round">dangerous</span>
+                            <div class="card-content">
+                                <span class="card-label">FAKE NEWS</span>
+                                <div class="card-bar fake-bar">
+                                    <div class="bar-fill" style="width:87%"></div>
+                                </div>
+                                <span class="card-pct">87% Confidence</span>
+                            </div>
+                        </div>
+                        <div class="central-orb">
+                            <span class="material-icons-round central-icon">psychology</span>
+                            <div class="scan-rings">
+                                <div class="ring ring-1"></div>
+                                <div class="ring ring-2"></div>
+                                <div class="ring ring-3"></div>
+                            </div>
+                        </div>
+                        <div class="floating-card card-real">
+                            <span class="material-icons-round">verified</span>
+                            <div class="card-content">
+                                <span class="card-label">VERIFIED REAL</span>
+                                <div class="card-bar real-bar">
+                                    <div class="bar-fill" style="width:93%"></div>
+                                </div>
+                                <span class="card-pct">93% Confidence</span>
+                            </div>
+                        </div>
+                        <div class="floating-tag tag-ocr">
+                            <span class="material-icons-round">document_scanner</span> OCR
+                        </div>
+                        <div class="floating-tag tag-lang">
+                            <span class="material-icons-round">translate</span> Multi-Lang
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ FEATURES ═══ -->
+    <section class="features-section" id="features">
+        <div class="container">
+            <div class="section-header text-center">
+                <span class="section-badge">Powerful Features</span>
+                <h2 class="section-title">Everything You Need to Fight Misinformation</h2>
+                <p class="section-desc">Advanced AI tools designed for journalists, fact-checkers, and the informed
+                    public.</p>
+            </div>
+            <div class="row g-4">
+                {% for feature in features_list %}{% endfor %}
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon-wrap icon-blue">
+                            <span class="material-icons-round">document_scanner</span>
+                        </div>
+                        <h3 class="feature-title">OCR Extraction</h3>
+                        <p class="feature-desc">Extract text from scanned newspapers, screenshots, and printed media
+                            using Tesseract OCR engine with smart preprocessing.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon-wrap icon-purple">
+                            <span class="material-icons-round">psychology</span>
+                        </div>
+                        <h3 class="feature-title">AI Classification</h3>
+                        <p class="feature-desc">Machine learning models trained on thousands of articles classify news
+                            as Fake or Real with detailed confidence scores.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon-wrap icon-green">
+                            <span class="material-icons-round">translate</span>
+                        </div>
+                        <h3 class="feature-title">Multi-Language</h3>
+                        <p class="feature-desc">Automatic language detection supporting English, Hindi, Tamil, and 10+
+                            other languages for global coverage.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon-wrap icon-orange">
+                            <span class="material-icons-round">videocam</span>
+                        </div>
+                        <h3 class="feature-title">Camera Capture</h3>
+                        <p class="feature-desc">Use your webcam to capture and analyze printed news articles in
+                            real-time without scanning hardware.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon-wrap icon-red">
+                            <span class="material-icons-round">bar_chart</span>
+                        </div>
+                        <h3 class="feature-title">Analytics Dashboard</h3>
+                        <p class="feature-desc">Interactive charts showing fake vs. real trends, scan history, and
+                            personal statistics over time.</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon-wrap icon-teal">
+                            <span class="material-icons-round">picture_as_pdf</span>
+                        </div>
+                        <h3 class="feature-title">PDF Reports</h3>
+                        <p class="feature-desc">Generate professional PDF reports for every scan including extracted
+                            text, confidence scores, and metadata.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ HOW IT WORKS ═══ -->
+    <section class="how-section" id="how-it-works">
+        <div class="container">
+            <div class="section-header text-center">
+                <span class="section-badge">Simple Process</span>
+                <h2 class="section-title">How FakeShield AI Works</h2>
+            </div>
+            <div class="how-steps">
+                <div class="how-step">
+                    <div class="step-number">01</div>
+                    <div class="step-icon"><span class="material-icons-round">upload_file</span></div>
+                    <h4>Upload or Capture</h4>
+                    <p>Upload an image, PDF, or capture directly with your camera</p>
+                </div>
+                <div class="step-connector"><span class="material-icons-round">arrow_forward</span></div>
+                <div class="how-step">
+                    <div class="step-number">02</div>
+                    <div class="step-icon"><span class="material-icons-round">document_scanner</span></div>
+                    <h4>OCR Extraction</h4>
+                    <p>Tesseract extracts text with preprocessing and enhancement</p>
+                </div>
+                <div class="step-connector"><span class="material-icons-round">arrow_forward</span></div>
+                <div class="how-step">
+                    <div class="step-number">03</div>
+                    <div class="step-icon"><span class="material-icons-round">psychology</span></div>
+                    <h4>AI Analysis</h4>
+                    <p>ML model classifies content with confidence scoring</p>
+                </div>
+                <div class="step-connector"><span class="material-icons-round">arrow_forward</span></div>
+                <div class="how-step">
+                    <div class="step-number">04</div>
+                    <div class="step-icon"><span class="material-icons-round">verified</span></div>
+                    <h4>Get Results</h4>
+                    <p>View detailed analysis, download PDF report</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ CTA ═══ -->
+    <section class="cta-section">
+        <div class="container text-center">
+            <h2 class="cta-title">Ready to Fight Fake News?</h2>
+            <p class="cta-desc">Join thousands of users using AI to verify news authenticity.</p>
+            <a href="{% url 'register' %}" class="btn-hero-primary btn-large">
+                <span class="material-icons-round">shield</span>
+                Create Free Account
+            </a>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ FOOTER ═══ -->
+    <footer class="landing-footer">
+        <div class="container text-center">
+            <div class="footer-logo">
+                <span class="material-icons-round">shield</span>
+                <span>FakeShield AI</span>
+            </div>
+            <p class="footer-text">AI-powered fake news detection for a more informed world.</p>
+            <p class="footer-copy">© 2024 FakeShield AI. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/main.js' %}"></script>
+</body>
+
+</html>
